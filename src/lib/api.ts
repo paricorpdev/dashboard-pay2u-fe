@@ -18,6 +18,8 @@ import type {
   Permission,
   PermissionGroup,
   Role,
+  ServiceMaster,
+  ServiceMasterRequest,
   StatusDistributionItem,
   Transaction,
   TransactionDetail,
@@ -268,6 +270,26 @@ export const api = {
     },
     async remove(id: string): Promise<unknown> {
       return request(`/merchants/${id}`, { method: "DELETE" });
+    },
+  },
+
+  serviceMasters: {
+    async list(): Promise<ServiceMaster[]> {
+      return request<ServiceMaster[]>("/service-masters");
+    },
+    async create(body: ServiceMasterRequest): Promise<ServiceMaster> {
+      return request<ServiceMaster>("/service-masters", { method: "POST", body });
+    },
+    async update(code: string, body: ServiceMasterRequest): Promise<ServiceMaster> {
+      return request<ServiceMaster>(`/service-masters/${encodeURIComponent(code)}`, {
+        method: "PUT",
+        body,
+      });
+    },
+    async remove(code: string): Promise<{ deleted: boolean }> {
+      return request<{ deleted: boolean }>(`/service-masters/${encodeURIComponent(code)}`, {
+        method: "DELETE",
+      });
     },
   },
 

@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import {
   BarChart3,
   BanknoteArrowDown,
+  CreditCard,
   LayoutDashboard,
   Receipt,
   ShieldCheck,
@@ -30,6 +31,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/disbursements", label: "Disbursement", icon: BanknoteArrowDown },
   { href: "/merchants", label: "Merchants", icon: Store },
   { href: "/admins", label: "Manajemen Admin", icon: Users },
+  { href: "/services", label: "Master Layanan", icon: CreditCard },
 ];
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {

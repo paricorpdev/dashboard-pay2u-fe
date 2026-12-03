@@ -15,6 +15,7 @@ const TITLES: Record<string, string> = {
   "/disbursements": "Detail Disbursement",
   "/merchants": "Manajemen Merchant",
   "/admins": "Manajemen Admin",
+  "/services": "Master Layanan",
   "/access": "Roles & Permissions",
 };
 

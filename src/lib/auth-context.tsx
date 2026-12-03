@@ -21,6 +21,8 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   "/admins": "users.read",
 };
 
+const SUPER_ADMIN_ONLY_ROUTES = ["/services"];
+
 export function userHasPermission(
   user: User | null,
   permissionCode: string,
@@ -53,6 +55,10 @@ export function userCanAccessRoute(
 ): boolean {
   if (!user) return false;
   if (user.roles?.some((r) => r.code === "ROLE_SUPER_ADMIN")) return true;
+
+  if (SUPER_ADMIN_ONLY_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  )) return false;
 
   const baseRoute = Object.keys(ROUTE_PERMISSIONS).find(
     (route) => pathname === route || pathname.startsWith(`${route}/`),

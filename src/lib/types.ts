@@ -97,6 +97,23 @@ export interface UpdateMerchantRequest {
   is_active: boolean;
 }
 
+export interface ServiceMaster {
+  code: string;
+  display_name: string;
+  provider: string;
+  method_type: "QRIS" | "CC" | "VA" | "TRANSFER";
+  provider_method_code: string;
+  fee_type: "FIXED" | "RATE";
+  fee_value: number;
+  min_amount: number;
+  max_amount: number | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ServiceMasterRequest = Omit<ServiceMaster, "created_at" | "updated_at">;
+
 export interface PageMetadata {
   page: number;
   per_page: number;
