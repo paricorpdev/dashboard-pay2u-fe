@@ -254,6 +254,7 @@ export interface TransactionDetail extends Transaction {
 export interface TransactionQuery {
   page?: number;
   limit?: number;
+  search?: string;
   name?: string;
   phone?: string;
   email?: string;
@@ -267,6 +268,7 @@ export interface TransactionQuery {
   end_date?: string;
   sort_by?: string;
   sort_dir?: string;
+  signal?: AbortSignal;
 }
 
 // ── Shared filter model ─────────────────────────────────────────────────────
@@ -308,6 +310,7 @@ export interface DisbursementQuery {
   limit?: number;
   search?: string;
   status?: string;
+  channel_code?: string;
   merchant_id?: string;
   month?: number;
   year?: number;

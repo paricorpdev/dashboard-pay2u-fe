@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { PagedResponse, Transaction, TransactionDetail } from "@/lib/types";
-import { useMerchants } from "@/lib/use-merchants";
+import { useMerchants, useYearOptions } from "@/lib/use-merchants";
 import {
   Badge,
   Button,
@@ -26,13 +26,16 @@ import { TransactionDrawer } from "@/components/transaction-drawer";
 import {
   formatCurrency,
   formatDateTime,
+  getMonthDateRange,
   formatPaymentMethod,
+  MONTH_NAMES,
 } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
 
 export default function TransactionsPage() {
   const { merchants } = useMerchants();
+  const years = useYearOptions();
 
   const [rows, setRows] = useState<Transaction[]>([]);
   const [paging, setPaging] = useState({ page: 1, totalPage: 1, totalData: 0 });
@@ -44,25 +47,57 @@ export default function TransactionsPage() {
   const [status, setStatus] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [merchantId, setMerchantId] = useState("");
+  const [month, setMonth] = useState(1);
+  const [year, setYear] = useState(2000);
+  const [currentPeriod, setCurrentPeriod] = useState({ month: 1, year: 2000 });
+  const [periodReady, setPeriodReady] = useState(false);
+  const [paymentMethods, setPaymentMethods] = useState<string[]>([]);
   const [page, setPage] = useState(1);
 
   const [selected, setSelected] = useState<TransactionDetail | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    const now = new Date();
+    const current = { month: now.getMonth() + 1, year: now.getFullYear() };
+    setMonth(current.month);
+    setYear(current.year);
+    setCurrentPeriod(current);
+    setPeriodReady(true);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.transactions.paymentMethods(controller.signal)
+      .then((methods) => {
+        if (!controller.signal.aborted) setPaymentMethods(methods);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPaymentMethods([]);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const load = useCallback(async (signal: AbortSignal) => {
+    if (!periodReady) return;
     setLoading(true);
     setError(null);
     try {
+      const range = getMonthDateRange(year, month);
       const res: PagedResponse<Transaction> = await api.transactions.list({
         page,
         limit: PAGE_SIZE,
-        name: search || undefined,
+        search: search || undefined,
         status: status || undefined,
         payment_method: paymentMethod || undefined,
         merchant_id: merchantId || undefined,
+        start_date: range.startDate,
+        end_date: range.endDate,
         sort_by: "created_at",
         sort_dir: "desc",
+        signal,
       });
+      if (signal.aborted) return;
       setRows(res.data);
       setPaging({
         page: res.paging.page,
@@ -70,21 +105,24 @@ export default function TransactionsPage() {
         totalData: res.paging.total_data,
       });
     } catch (err) {
+      if (signal.aborted) return;
       setError(err instanceof ApiError ? err.message : "Gagal memuat transaksi.");
       setRows([]);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [page, search, status, paymentMethod, merchantId]);
+  }, [periodReady, page, search, status, paymentMethod, merchantId, month, year]);
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   // Reset to first page whenever a filter changes.
   useEffect(() => {
     setPage(1);
-  }, [search, status, paymentMethod, merchantId]);
+  }, [search, status, paymentMethod, merchantId, month, year]);
 
   async function openDetail(id: string) {
     try {
@@ -101,9 +139,12 @@ export default function TransactionsPage() {
     setStatus("");
     setPaymentMethod("");
     setMerchantId("");
+    setMonth(currentPeriod.month);
+    setYear(currentPeriod.year);
   }
 
-  const hasFilters = search || status || paymentMethod || merchantId;
+  const hasFilters = search || status || paymentMethod || merchantId || month !== currentPeriod.month || year !== currentPeriod.year;
+  const yearOptions = years.length > 0 ? years : [year];
 
   return (
     <div className="space-y-6">
@@ -115,14 +156,14 @@ export default function TransactionsPage() {
       </div>
 
       <Card>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-7">
           <div className="xl:col-span-2">
-            <Label>Pencarian (nama customer)</Label>
+            <Label>Pencarian (customer / referensi)</Label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-9"
-                placeholder="Cari nama customer…"
+                placeholder="Nama, request ID, referensi, judul…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -144,12 +185,26 @@ export default function TransactionsPage() {
               onChange={(e) => setPaymentMethod(e.target.value)}
             >
               <option value="">Semua Metode</option>
-              <option value="QRIS">QRIS</option>
-              <option value="VA_BCA">VA BCA</option>
-              <option value="VA_BNI">VA BNI</option>
-              <option value="VA_BRI">VA BRI</option>
-              <option value="VA_MANDIRI">VA Mandiri</option>
-              <option value="VA_PERMATA">VA Permata</option>
+              {paymentMethods.map((method) => (
+                <option key={method} value={method}>{formatPaymentMethod(method)}</option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label>Bulan</Label>
+            <Select value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+              <option value={0}>Semua Bulan</option>
+              {MONTH_NAMES.map((name, index) => (
+                <option key={index + 1} value={index + 1}>{name}</option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label>Tahun</Label>
+            <Select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+              {yearOptions.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
             </Select>
           </div>
           <div>

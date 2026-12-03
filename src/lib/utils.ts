@@ -96,3 +96,13 @@ export const MONTH_SHORT = [
   "Nov",
   "Des",
 ];
+
+/** Calendar date range for a selected month, with an exclusive end date. */
+export function getMonthDateRange(year: number, month: number): { startDate: string; endDate: string } {
+  const startMonth = month === 0 ? 0 : month - 1;
+  const start = new Date(year, startMonth, 1);
+  const end = month === 0 ? new Date(year + 1, 0, 1) : new Date(year, month, 1);
+  const dateKey = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return { startDate: dateKey(start), endDate: dateKey(end) };
+}

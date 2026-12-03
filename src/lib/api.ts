@@ -417,7 +417,11 @@ export const api = {
 
   transactions: {
     async list(params: TransactionQuery): Promise<PagedResponse<Transaction>> {
-      return request<PagedResponse<Transaction>>("/transactions", { query: params });
+      const { signal, ...query } = params;
+      return request<PagedResponse<Transaction>>("/transactions", { query, signal });
+    },
+    async paymentMethods(signal?: AbortSignal): Promise<string[]> {
+      return request<string[]>("/transactions/payment-methods", { signal });
     },
     async get(id: string): Promise<TransactionDetail> {
       return request<TransactionDetail>(`/transactions/${id}`);
@@ -428,6 +432,9 @@ export const api = {
     async list(params: DisbursementQuery & { signal?: AbortSignal }): Promise<PagedResponse<Disbursement>> {
       const { signal, ...query } = params;
       return request<PagedResponse<Disbursement>>("/transactions/disbursements", { query, signal });
+    },
+    async methods(signal?: AbortSignal): Promise<string[]> {
+      return request<string[]>("/transactions/disbursements/methods", { signal });
     },
     async get(id: string, signal?: AbortSignal): Promise<DisbursementDetail> {
       return request<DisbursementDetail>(`/transactions/disbursements/${id}`, { signal });

@@ -22,6 +22,8 @@ export default function DisbursementsPage() {
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [channelCode, setChannelCode] = useState("");
+  const [methods, setMethods] = useState<string[]>([]);
   const [merchantId, setMerchantId] = useState("");
   const [month, setMonth] = useState(1);
   const [year, setYear] = useState(2000);
@@ -42,6 +44,18 @@ export default function DisbursementsPage() {
     setPeriodReady(true);
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.disbursements.methods(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setMethods(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMethods([]);
+      });
+    return () => controller.abort();
+  }, []);
+
   const load = useCallback(async (signal: AbortSignal) => {
     if (!periodReady) return;
     setLoading(true);
@@ -52,6 +66,7 @@ export default function DisbursementsPage() {
         limit: PAGE_SIZE,
         search: search || undefined,
         status: status || undefined,
+        channel_code: channelCode || undefined,
         merchant_id: merchantId || undefined,
         month,
         year,
@@ -71,7 +86,7 @@ export default function DisbursementsPage() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [periodReady, page, search, status, merchantId, month, year]);
+  }, [periodReady, page, search, status, channelCode, merchantId, month, year]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -81,7 +96,7 @@ export default function DisbursementsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, status, merchantId, month, year]);
+  }, [search, status, channelCode, merchantId, month, year]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -107,12 +122,13 @@ export default function DisbursementsPage() {
   function resetFilters() {
     setSearch("");
     setStatus("");
+    setChannelCode("");
     setMerchantId("");
     setMonth(currentPeriod.month);
     setYear(currentPeriod.year);
   }
 
-  const hasFilters = search || status || merchantId || month !== currentPeriod.month || year !== currentPeriod.year;
+  const hasFilters = search || status || channelCode || merchantId || month !== currentPeriod.month || year !== currentPeriod.year;
   const yearOptions = years.length > 0 ? years : [year];
 
   return (
@@ -125,7 +141,7 @@ export default function DisbursementsPage() {
       </div>
 
       <Card>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-7">
           <div className="xl:col-span-2">
             <Label>Pencarian (referensi / penerima)</Label>
             <div className="relative">
@@ -150,8 +166,18 @@ export default function DisbursementsPage() {
             </Select>
           </div>
           <div>
+            <Label>Metode</Label>
+            <Select value={channelCode} onChange={(e) => setChannelCode(e.target.value)}>
+              <option value="">Semua Metode</option>
+              {methods.map((method) => (
+                <option key={method} value={method}>{method}</option>
+              ))}
+            </Select>
+          </div>
+          <div>
             <Label>Bulan</Label>
             <Select value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+              <option value={0}>Semua Bulan</option>
               {MONTH_NAMES.map((name, index) => (
                 <option key={index + 1} value={index + 1}>{name}</option>
               ))}
@@ -205,6 +231,7 @@ export default function DisbursementsPage() {
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
                     <th className="pb-3 pr-4 font-medium">Request ID</th>
                     <th className="pb-3 pr-4 font-medium">Merchant Ref</th>
+                    <th className="pb-3 pr-4 font-medium">Metode</th>
                     <th className="pb-3 pr-4 font-medium">Penerima</th>
                     <th className="pb-3 pr-4 font-medium">Merchant</th>
                     <th className="pb-3 pr-4 text-right font-medium">Nilai</th>
@@ -221,6 +248,7 @@ export default function DisbursementsPage() {
                     >
                       <td className="py-3 pr-4 font-mono text-xs text-muted-foreground">{row.request_id}</td>
                       <td className="py-3 pr-4 font-mono text-xs text-foreground">{row.merchant_ref}</td>
+                      <td className="py-3 pr-4"><Badge tone="info">{row.channel_code}</Badge></td>
                       <td className="py-3 pr-4 text-foreground">
                         <p>{row.beneficiary_name}</p>
                         <p className="text-xs text-muted-foreground">

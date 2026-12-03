@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CreditCard, Pencil, Plus, Power, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CreditCard, Pencil, Plus, Power, Trash2, X } from "lucide-react";
 import { Badge, Button, Card, EmptyState, Input, Label, LoadingBlock, Select } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import type { ServiceMaster, ServiceMasterRequest } from "@/lib/types";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
+
+const PAGE_SIZE = 10;
 
 interface FormState {
   code: string;
@@ -77,6 +79,7 @@ export default function ServicesPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ServiceMaster | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -112,6 +115,17 @@ export default function ServicesPage() {
       return matchesSearch && matchesStatus;
     });
   }, [rows, search, statusFilter]);
+
+  const totalPage = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const pageRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter]);
+
+  useEffect(() => {
+    if (page > totalPage) setPage(totalPage);
+  }, [page, totalPage]);
 
   function startCreate() {
     setEditing(null);
@@ -323,7 +337,7 @@ export default function ServicesPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map((row) => (
+                {pageRows.map((row) => (
                   <tr key={row.code} className="border-b border-border/50 last:border-0">
                     <td className="py-3 pr-4">
                       <p className="font-medium text-foreground">{row.display_name}</p>
@@ -363,7 +377,19 @@ export default function ServicesPage() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-4 text-xs text-muted-foreground">Menampilkan {filteredRows.length} dari {rows.length} layanan.</p>
+            <div className="mt-4 flex items-center justify-between gap-4">
+              <p className="text-xs text-muted-foreground">
+                Menampilkan {filteredRows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredRows.length)} dari {filteredRows.length} layanan · Halaman {page} dari {totalPage}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" disabled={page <= 1 || loading} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label="Halaman sebelumnya">
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button variant="secondary" disabled={page >= totalPage || loading} onClick={() => setPage((value) => Math.min(totalPage, value + 1))} aria-label="Halaman berikutnya">
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         )}
       </Card>
