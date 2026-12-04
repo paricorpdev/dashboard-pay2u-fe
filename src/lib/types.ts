@@ -229,7 +229,10 @@ export interface Transaction {
   status: string;
   is_paid: boolean;
   amount: number;
-  amount_admin: number;
+  amount_admin_provider: number;
+  amount_platform_fee: number;
+  amount_bundling_fee: number;
+  bundling_details: BundlingDetail[];
   amount_discount: number;
   amount_total: number;
   currency: string;
@@ -244,6 +247,11 @@ export interface Transaction {
   created_at: string;
   updated_at: string;
   merchant: MerchantSummary | null;
+}
+
+export interface BundlingDetail {
+  type: string;
+  amount: number;
 }
 
 export interface TransactionDetail extends Transaction {

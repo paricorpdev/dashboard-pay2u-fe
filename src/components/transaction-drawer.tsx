@@ -77,7 +77,25 @@ export function TransactionDrawer({
               Rincian Nilai
             </h4>
             <Row label="Jumlah" value={formatCurrency(transaction.amount)} />
-            <Row label="Admin Fee" value={formatCurrency(transaction.amount_admin)} />
+            <Row
+              label="Admin Provider"
+              value={formatCurrency(transaction.amount_admin_provider)}
+            />
+            <Row
+              label="Biaya Platform"
+              value={formatCurrency(transaction.amount_platform_fee)}
+            />
+            <Row
+              label="Biaya Bundling"
+              value={formatCurrency(transaction.amount_bundling_fee)}
+            />
+            {transaction.bundling_details?.map((detail, index) => (
+              <Row
+                key={`${detail.type}-${index}`}
+                label={`Bundling ${detail.type}`}
+                value={formatCurrency(detail.amount)}
+              />
+            ))}
             <Row
               label="Diskon"
               value={formatCurrency(transaction.amount_discount)}
